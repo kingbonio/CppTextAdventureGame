@@ -2,6 +2,8 @@
 #include <string>
 #include <vector>
 
+enum class Direction { North, South };
+
 class Item {
     private:
         std::string name;
@@ -20,12 +22,35 @@ class Room {
         std::string name;
         std::string description;
         std::vector<Item> items;
+        Room* north = nullptr;
+        Room* south = nullptr;
 
     public:
         Room(const std::string& name, const std::string& description) : name(name), description(description) {}
         
+        void setNorth(Room* north) {
+            this->north = north;
+        }
+        
+        void setSouth(Room* south) {
+            this->south = south;
+        }
+
         void addItem(const Item& item) {
             items.push_back(item);
+        }
+
+        Room* getExit(Direction dir) const {
+            switch (dir) {
+                case Direction::North:
+                    return north;
+                case Direction::South:
+                    return south;
+            }
+        }
+
+        std::string getName() const {
+            return name;
         }
 
         std::string describe() const {
@@ -38,7 +63,44 @@ class Room {
                 }
             }
 
+            if (north != nullptr || south != nullptr) {
+                response += '\n';
+                response += "Exits: ";
+                if (north != nullptr) {
+                    response += "\n north (" + north->getName() + ")";
+                }
+                if (south != nullptr) {
+                    response += "\n south (" + south->getName() + ")";
+                }
+            } else {
+                response += "\n There are no exits in this room";
+            }
+
             return response;
+        }
+};
+
+class Player {
+    private:
+        std::string name;
+        Room* currentRoom;
+
+    public:
+        Player(const std::string& name, Room& currentRoom) : name(name), currentRoom(&currentRoom) {}
+
+        bool move(Direction dir) {
+            Room* exit = currentRoom->getExit(dir);
+
+            if (exit != nullptr) {
+                currentRoom = exit;
+                return true;
+            } else {
+                return false;
+            }
+        }
+
+        std::string look() const {
+            return currentRoom->describe();
         }
 };
 
@@ -53,8 +115,27 @@ int main() {
 
     Room room2{"Garderobe", "A small room with a wooden toilet"};
 
-    std::cout << room1.describe() << "\n";
-    std::cout << room2.describe() << "\n";
+    room1.setNorth(&room2);
+    room2.setSouth(&room1);
+
+    // std::cout << room1.describe() << "\n";
+    // std::cout << room2.describe() << "\n";
+
+    Player player{"Gary", room1};
+
+    std::cout << player.look() << "\n";
+
+    bool playerMovedNorth = player.move(Direction::North);
+
+    if (playerMovedNorth) {
+        std::cout << "Player moved north \n";
+    }
+
+    std::cout << player.look() << "\n";
+
+    bool ableToMoveNorth = player.move(Direction::North);
+
+    std::cout << ableToMoveNorth << "\n";
 
     return 0;
 }
