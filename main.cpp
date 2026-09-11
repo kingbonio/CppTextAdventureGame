@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <cctype>
 
 enum class Direction { North, South };
 
@@ -104,6 +105,18 @@ class Player {
         }
 };
 
+class Game {
+    private:
+        Room room1;
+        Room room2;
+        Player player;
+
+    public:
+        Game(Room room1, Room room2, Player player) : room1(room1), room2(room2), player(player) {
+
+        }
+};
+
 int main() {
 
     Item item1{"Rusty Sword", 5};
@@ -118,24 +131,49 @@ int main() {
     room1.setNorth(&room2);
     room2.setSouth(&room1);
 
-    // std::cout << room1.describe() << "\n";
-    // std::cout << room2.describe() << "\n";
-
     Player player{"Gary", room1};
 
+
     std::cout << player.look() << "\n";
+    
+    std::string line;
 
-    bool playerMovedNorth = player.move(Direction::North);
+    std::cout << "\nPlease type your next action and press return\n\n";
 
-    if (playerMovedNorth) {
-        std::cout << "Player moved north \n";
+    while (true) {
+        std::cout << "> " << std::flush;
+        if (!std::getline(std::cin, line)) break;
+
+        for (char& c : line) {
+            c = std::tolower(static_cast<unsigned char>(c));
+        }
+        
+        if (line == "north") {
+            bool successful = player.move(Direction::North);
+            if (successful) {
+                std::cout << "You have moved north" << "\n\n";
+                std::cout << player.look() << "\n\n";
+            } else {
+                std::cout << "There are no exits to the north here" << "\n\n";
+            }
+        } else if (line == "south") {
+            bool successful = player.move(Direction::South);
+            if (successful) {
+                std::cout << "You have moved south" << "\n\n";
+                std::cout << player.look() << "\n\n";
+            } else {
+                std::cout << "There are no exits to the south here" << "\n\n";
+            }
+        } else if (line == "look") {
+            std::cout << player.look() << "\n\n";
+        } else if (line == "quit") {
+            std::cout << "Quitting...\n";
+            
+            break;
+        } else {
+            std::cout << "Unrecognised command, choose from 'look', 'north', 'south', 'quit'\n\n";
+        }
     }
-
-    std::cout << player.look() << "\n";
-
-    bool ableToMoveNorth = player.move(Direction::North);
-
-    std::cout << ableToMoveNorth << "\n";
 
     return 0;
 }
