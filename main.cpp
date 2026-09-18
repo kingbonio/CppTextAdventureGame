@@ -107,73 +107,83 @@ class Player {
 
 class Game {
     private:
-        Room room1;
-        Room room2;
+        Room diningRoom;
+        Room garderobe;
         Player player;
 
-    public:
-        Game(Room room1, Room room2, Player player) : room1(room1), room2(room2), player(player) {
+        bool handleCommand(const std::string& line) {
+            if (line == "north") {
+                bool successful = player.move(Direction::North);
+                if (successful) {
+                    std::cout << "You have moved north" << "\n\n";
+                    std::cout << player.look() << "\n\n";
+                } else {
+                    std::cout << "There are no exits to the north here" << "\n\n";
+                }
+            } else if (line == "south") {
+                bool successful = player.move(Direction::South);
+                if (successful) {
+                    std::cout << "You have moved south" << "\n\n";
+                    std::cout << player.look() << "\n\n";
+                } else {
+                    std::cout << "There are no exits to the south here" << "\n\n";
+                }
+            } else if (line == "look") {
+                std::cout << player.look() << "\n\n";
+            } else if (line == "quit") {
+                std::cout << "Quitting...\n";
+                
+                return false;
+            } else {
+                std::cout << "Unrecognised command, choose from 'look', 'north', 'south', 'quit'\n\n";
+            }
 
+            return true;
+        }
+
+    public:
+        explicit Game(const std::string& playerName) : 
+            diningRoom{"Dining room", "A large dining room with dusty furniture and a weapons rack"},
+            garderobe{"Garderobe", "A small room with a wooden toilet"},
+            player{playerName, diningRoom} {
+
+            Item item1{"Rusty Sword", 5};
+            Item item2{"Shiny Dagger", 2};
+
+            diningRoom.addItem(item1);
+            diningRoom.addItem(item2);
+
+            diningRoom.setNorth(&garderobe);
+            garderobe.setSouth(&diningRoom);
+        }
+
+        void run() {
+            std::cout << player.look() << "\n";
+            
+            std::string line;
+
+            std::cout << "\nPlease type your next action and press return\n\n";
+
+            while (true) {
+                std::cout << "> " << std::flush;
+                if (!std::getline(std::cin, line)) break;
+
+                for (char& c : line) {
+                    c = std::tolower(static_cast<unsigned char>(c));
+                }
+                
+                if (!handleCommand(line)) {
+                    break;
+                }
+            }
         }
 };
 
 int main() {
 
-    Item item1{"Rusty Sword", 5};
-    Item item2{"Shiny Dagger", 2};
+    Game game{"Stephen"};
 
-    Room room1{"Dining room", "A large dining room with dusty furniture and a weapons rack"};
-    room1.addItem(item1);
-    room1.addItem(item2);
-
-    Room room2{"Garderobe", "A small room with a wooden toilet"};
-
-    room1.setNorth(&room2);
-    room2.setSouth(&room1);
-
-    Player player{"Gary", room1};
-
-
-    std::cout << player.look() << "\n";
-    
-    std::string line;
-
-    std::cout << "\nPlease type your next action and press return\n\n";
-
-    while (true) {
-        std::cout << "> " << std::flush;
-        if (!std::getline(std::cin, line)) break;
-
-        for (char& c : line) {
-            c = std::tolower(static_cast<unsigned char>(c));
-        }
-        
-        if (line == "north") {
-            bool successful = player.move(Direction::North);
-            if (successful) {
-                std::cout << "You have moved north" << "\n\n";
-                std::cout << player.look() << "\n\n";
-            } else {
-                std::cout << "There are no exits to the north here" << "\n\n";
-            }
-        } else if (line == "south") {
-            bool successful = player.move(Direction::South);
-            if (successful) {
-                std::cout << "You have moved south" << "\n\n";
-                std::cout << player.look() << "\n\n";
-            } else {
-                std::cout << "There are no exits to the south here" << "\n\n";
-            }
-        } else if (line == "look") {
-            std::cout << player.look() << "\n\n";
-        } else if (line == "quit") {
-            std::cout << "Quitting...\n";
-            
-            break;
-        } else {
-            std::cout << "Unrecognised command, choose from 'look', 'north', 'south', 'quit'\n\n";
-        }
-    }
+    game.run();
 
     return 0;
 }
