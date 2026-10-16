@@ -3,10 +3,19 @@
 #include <vector>
 #include <cctype>
 #include <memory>
+#include <optional>
+#include <algorithm>
 
 enum class Direction { North, South };
 
 enum class MoveResult { Moved, NoExit, Locked };
+
+std::string toLower(std::string s) {
+    for (char& c : s) {
+        c = std::tolower(static_cast<unsigned char>(c));
+    }
+    return s;
+}
 
 class Item {
     private:
@@ -15,6 +24,10 @@ class Item {
 
     public:
         Item(const std::string& name, int weight): name(name), weight(weight) {}
+
+        std::string getName() const {
+            return name;
+        }
 
         std::string describe() const {
             return name + " (" + std::to_string(weight) + " kg)";
@@ -38,18 +51,31 @@ class Room {
     public:
         Room(const std::string& name, const std::string& description) : name(name), description(description) {}
 
-        void setNorth(Room* north, bool locked = false) {
-            this->north.destination = north;
+        void setNorth(Room* destination, bool locked = false) {
+            this->north.destination = destination;
             this->north.locked = locked;
         }
         
-        void setSouth(Room* south, bool locked = false) {
-            this->south.destination = south;
+        void setSouth(Room* destination, bool locked = false) {
+            this->south.destination = destination;
             this->south.locked = locked;
         }
 
         void addItem(const Item& item) {
             items.push_back(item);
+        }
+
+        std::optional<Item> takeItem(const std::string& name) {
+            auto it = std::find_if(items.begin(), items.end(),
+                [&name](const Item& item) { return toLower(item.getName()) == name; });
+
+            if (it == items.end()) {
+                return std::nullopt;
+            }
+
+            Item found = *it;
+            items.erase(it);
+            return found;
         }
 
         const Exit& getExit(Direction dir) const {
@@ -102,12 +128,13 @@ class Player {
     private:
         std::string name;
         Room* currentRoom;
+        std::vector<Item> inventory;
 
     public:
         Player(const std::string& name, Room& currentRoom) : name(name), currentRoom(&currentRoom) {}
 
         MoveResult move(Direction dir) {
-            Exit exit = currentRoom->getExit(dir);
+            const Exit& exit = currentRoom->getExit(dir);
 
             if (exit.destination != nullptr && !exit.locked) {
                 currentRoom = exit.destination;
@@ -121,6 +148,32 @@ class Player {
 
         std::string look() const {
             return currentRoom->describe();
+        }
+
+        Room* getCurrentRoom() {
+            return currentRoom;
+        }
+
+        void addItem(const Item& item) {
+            inventory.push_back(item);
+        }
+
+        bool hasItem(const std::string& item) const {
+            for (const Item& invetoryItem : inventory) {
+                if (toLower(invetoryItem.getName()) == toLower(item)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        std::string listInventory() const {
+            std::string inventoryList = "Inventory";
+            for (const Item& item : inventory) {
+                inventoryList += "\n" + item.getName();
+            }
+
+            return inventoryList;
         }
 };
 
@@ -136,7 +189,14 @@ class Game {
         }
 
         bool handleCommand(const std::string& line) {
-            if (line == "north") {
+            auto lineBreak = line.find(' ');
+
+            std::string command = line.substr(0, lineBreak);
+            std::string argument;
+            if (lineBreak != std::string::npos) {
+                argument = line.substr(lineBreak + 1);
+            }
+            if (command == "north") {
                 MoveResult result = player->move(Direction::North);
                 switch (result) {
                     case MoveResult::Locked:
@@ -150,7 +210,7 @@ class Game {
                         std::cout << player->look() << "\n\n";
                         break;
                 }
-            } else if (line == "south") {
+            } else if (command == "south") {
                 MoveResult result = player->move(Direction::South);
                 switch (result) {
                     case MoveResult::Locked:
@@ -164,14 +224,33 @@ class Game {
                         std::cout << player->look() << "\n\n";
                         break;
                 }
-            } else if (line == "look") {
+            } else if (command == "look") {
                 std::cout << player->look() << "\n\n";
-            } else if (line == "quit") {
+            } else if (command == "inventory") {
+                std::string inventory = player->listInventory();
+                if (inventory.empty()) {
+                    std::cout << "There are no items in your inventory\n\n";
+                } else {
+                    std::cout << player->listInventory() << "\n\n";
+                }
+            } else if (command == "take") {
+                if (argument.empty()) {
+                    std::cout << "Please provide an item name to take\n\n";
+                } else {
+                    std::optional<Item> itemOpt = player->getCurrentRoom()->takeItem(argument);
+                    if (itemOpt.has_value()) {
+                        player->addItem(*itemOpt);
+                        std::cout << "You have picked up the " << itemOpt->getName() << "\n\n";
+                    } else {
+                        std::cout << "There is no item here called '" << argument << "'\n\n";
+                    }
+                }
+            } else if (command == "quit") {
                 std::cout << "Quitting...\n";
                 
                 return false;
             } else {
-                std::cout << "Unrecognised command, choose from 'look', 'north', 'south', 'quit'\n\n";
+                std::cout << "Unrecognised command, choose from 'look', 'take (item name)', 'inventory', 'north', 'south', 'quit'\n\n";
             }
 
             return true;
@@ -183,11 +262,13 @@ class Game {
             Room* garderobe = addRoom("Garderobe", "A small room with a wooden toilet");
             Room* oubliette = addRoom("Oubliette", "A dark, damp dungeon");
 
-            Item item1{"Rusty Sword", 5};
-            Item item2{"Shiny Dagger", 2};
+            Item rustySword{"Rusty Sword", 5};
+            Item shinyDagger{"Shiny Dagger", 2};
+            Item rustyKey{"Rusty key", 1};
 
-            diningRoom->addItem(item1);
-            diningRoom->addItem(item2);
+            diningRoom->addItem(rustySword);
+            diningRoom->addItem(shinyDagger);
+            oubliette->addItem(rustyKey);
 
             diningRoom->setNorth(garderobe, false);
             garderobe->setSouth(diningRoom, false);
@@ -209,9 +290,7 @@ class Game {
                 std::cout << "> " << std::flush;
                 if (!std::getline(std::cin, line)) break;
 
-                for (char& c : line) {
-                    c = std::tolower(static_cast<unsigned char>(c));
-                }
+                line = toLower(line);
                 
                 if (!handleCommand(line)) {
                     break;
