@@ -52,12 +52,12 @@ class Room {
         Room(const std::string& name, const std::string& description) : name(name), description(description) {}
 
         void setNorth(Room* destination, bool locked = false) {
-            this->north.destination = destination;
-            this->north.locked = locked;
+            north.destination = destination;
+            north.locked = locked;
         }
         
         void setSouth(Room* destination, bool locked = false) {
-            this->south.destination = destination;
+            south.destination = destination;
             this->south.locked = locked;
         }
 
@@ -168,6 +168,10 @@ class Player {
         }
 
         std::string listInventory() const {
+            if (inventory.size() == 0) {
+                return "";
+            }
+            
             std::string inventoryList = "Inventory";
             for (const Item& item : inventory) {
                 inventoryList += "\n" + item.getName();
