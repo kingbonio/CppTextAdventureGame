@@ -65,9 +65,9 @@ class Room {
             items.push_back(item);
         }
 
-        std::optional<Item> takeItem(const std::string& name) {
+        std::optional<Item> takeItem(const std::string& itemName) {
             auto it = std::find_if(items.begin(), items.end(),
-                [&name](const Item& item) { return toLower(item.getName()) == name; });
+                [&itemName](const Item& item) { return toLower(item.getName()) == itemName; });
 
             if (it == items.end()) {
                 return std::nullopt;
@@ -171,7 +171,7 @@ class Player {
             if (inventory.size() == 0) {
                 return "";
             }
-            
+
             std::string inventoryList = "Inventory";
             for (const Item& item : inventory) {
                 inventoryList += "\n" + item.getName();
