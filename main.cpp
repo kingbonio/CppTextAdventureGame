@@ -8,7 +8,7 @@
 
 enum class Direction { North, South };
 
-enum class MoveResult { Moved, NoExit, Locked };
+enum class MoveResult { Moved, NoExit, Locked, Unlocked };
 
 std::string toLower(std::string s) {
     for (char& c : s) {
@@ -38,6 +38,7 @@ class Room;
 struct Exit {
     Room* destination = nullptr;
     bool locked = false;
+    std::string requiredKey;
 };
 
 class Room {
@@ -51,18 +52,26 @@ class Room {
     public:
         Room(const std::string& name, const std::string& description) : name(name), description(description) {}
 
-        void setNorth(Room* destination, bool locked = false) {
+        void setNorth(Room* destination, bool locked = false, const std::string& requiredKey = "") {
             north.destination = destination;
             north.locked = locked;
+            north.requiredKey = requiredKey;
         }
         
-        void setSouth(Room* destination, bool locked = false) {
+        void setSouth(Room* destination, bool locked = false, const std::string& requiredKey = "") {
             south.destination = destination;
-            this->south.locked = locked;
+            south.locked = locked;
+            south.requiredKey = requiredKey;
         }
 
         void addItem(const Item& item) {
             items.push_back(item);
+        }
+
+        void unlockDoor(Direction direction) {
+            Exit& exit = const_cast<Exit&>(getExit(direction));
+            exit.locked = false;
+            exit.requiredKey = "";
         }
 
         std::optional<Item> takeItem(const std::string& itemName) {
@@ -78,8 +87,8 @@ class Room {
             return found;
         }
 
-        const Exit& getExit(Direction dir) const {
-            switch (dir) {
+        const Exit& getExit(Direction direction) const {
+            switch (direction) {
                 case Direction::North:
                     return north;
                 case Direction::South:
@@ -140,7 +149,13 @@ class Player {
                 currentRoom = exit.destination;
                 return MoveResult::Moved;
             } else if (exit.destination != nullptr && exit.locked) {
-                return MoveResult::Locked;
+                if (!exit.requiredKey.empty() && hasItem(exit.requiredKey)) {
+                    currentRoom->unlockDoor(dir);
+                    currentRoom = exit.destination;
+                    return MoveResult::Unlocked;
+                } else {
+                    return MoveResult::Locked;
+                }
             } else {
                 return MoveResult::NoExit;
             }
@@ -169,7 +184,7 @@ class Player {
 
         std::string listInventory() const {
             if (inventory.size() == 0) {
-                return "";
+                return "Your inventory is empty";
             }
 
             std::string inventoryList = "Inventory";
@@ -203,6 +218,10 @@ class Game {
             if (command == "north") {
                 MoveResult result = player->move(Direction::North);
                 switch (result) {
+                    case MoveResult::Unlocked:
+                        std::cout << "You have unlocked the door and moved north" << "\n\n";
+                        std::cout << player->look() << "\n\n";
+                        break;
                     case MoveResult::Locked:
                         std::cout << "The exit to the north is locked" << "\n\n";
                         break;
@@ -217,6 +236,10 @@ class Game {
             } else if (command == "south") {
                 MoveResult result = player->move(Direction::South);
                 switch (result) {
+                    case MoveResult::Unlocked:
+                        std::cout << "You have unlocked the door and moved south" << "\n\n";
+                        std::cout << player->look() << "\n\n";
+                        break;
                     case MoveResult::Locked:
                         std::cout << "The exit to the south is locked" << "\n\n";
                         break;
@@ -277,7 +300,7 @@ class Game {
             diningRoom->setNorth(garderobe, false);
             garderobe->setSouth(diningRoom, false);
             garderobe->setNorth(oubliette, false);
-            oubliette->setSouth(garderobe, true);
+            oubliette->setSouth(garderobe, true, "Rusty key");
 
 
             player = std::make_unique<Player>(playerName, *diningRoom);
