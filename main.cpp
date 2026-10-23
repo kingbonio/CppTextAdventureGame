@@ -17,6 +17,43 @@ std::string toLower(std::string s) {
     return s;
 }
 
+class Monster {
+    private:
+        int health;
+
+    protected:
+        std::string name;        
+
+    public:
+        Monster(const std::string& name, int health) : name(name), health(health) {}
+
+        virtual ~Monster() {}
+
+        virtual std::string describe() const = 0;
+};
+
+class Rat : public Monster {
+    private:
+
+    public:
+        Rat(const std::string& name) : Monster(name, 4) {}
+
+        std::string describe() const override {
+            return "A small but dangerous rat";
+        }
+};
+
+class Goblin : public Monster {
+    private:
+
+    public:
+        Goblin(const std::string& name) : Monster(name, 10) {}
+
+        std::string describe() const override {
+            return "An angry goblin";
+        }
+};
+
 class Item {
     private:
         std::string name;
