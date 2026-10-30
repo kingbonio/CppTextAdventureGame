@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <algorithm>
+#include <utility>
 
 enum class Direction { North, South };
 
@@ -25,32 +26,28 @@ class Monster {
         std::string name;        
 
     public:
-        Monster(const std::string& name, int health) : name(name), health(health) {}
+        Monster(const std::string& name, int health) : health(health), name(name) {}
 
-        virtual ~Monster() {}
+        virtual ~Monster() = default;
 
         virtual std::string describe() const = 0;
 };
 
 class Rat : public Monster {
-    private:
-
     public:
-        Rat(const std::string& name) : Monster(name, 4) {}
+        explicit Rat(const std::string& name) : Monster(name, 4) {}
 
         std::string describe() const override {
-            return "A small but dangerous rat";
+            return name + " with red eyes and sharp teeth";
         }
 };
 
 class Goblin : public Monster {
-    private:
-
     public:
-        Goblin(const std::string& name) : Monster(name, 10) {}
+        explicit Goblin(const std::string& name) : Monster(name, 10) {}
 
         std::string describe() const override {
-            return "An angry goblin";
+            return name + " brandishing a large club";
         }
 };
 
@@ -83,6 +80,7 @@ class Room {
         std::string name;
         std::string description;
         std::vector<Item> items;
+        std::vector<std::unique_ptr<Monster>> monsters;
         Exit north;
         Exit south;
 
@@ -103,6 +101,10 @@ class Room {
 
         void addItem(const Item& item) {
             items.push_back(item);
+        }
+
+        void addMonster(std::unique_ptr<Monster> monster) {
+            monsters.push_back(std::move(monster));
         }
 
         void unlockDoor(Direction direction) {
@@ -144,6 +146,15 @@ class Room {
             } else {
                 for (const Item& item : items) {
                     response += "\n" + item.describe();
+                }
+            }
+
+            if (monsters.empty()) {
+                response += "\nThere are no monsters in this room";
+            } else {
+                response += "\nMonsters in this room:";
+                for (const std::unique_ptr<Monster>& monster : monsters) {
+                    response += "\n" + monster->describe();
                 }
             }
 
@@ -338,6 +349,10 @@ class Game {
             garderobe->setSouth(diningRoom, false);
             garderobe->setNorth(oubliette, false);
             oubliette->setSouth(garderobe, true, "Rusty key");
+
+            garderobe->addMonster(std::make_unique<Rat>("A large rat"));
+            garderobe->addMonster(std::make_unique<Rat>("A large rat"));
+            oubliette->addMonster(std::make_unique<Goblin>("A fierce goblin"));
 
 
             player = std::make_unique<Player>(playerName, *diningRoom);
