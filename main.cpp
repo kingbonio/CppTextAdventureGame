@@ -21,21 +21,26 @@ std::string toLower(std::string s) {
 class Monster {
     private:
         int health;
+        std::string identifier;
 
     protected:
-        std::string name;        
+        std::string name;
 
     public:
-        Monster(const std::string& name, int health) : health(health), name(name) {}
+        Monster(const std::string& name, int health, const std::string& identifier) : health(health), identifier(identifier), name(name) {}
 
         virtual ~Monster() = default;
 
         virtual std::string describe() const = 0;
+
+        std::string getId() const {
+            return identifier;
+        }
 };
 
 class Rat : public Monster {
     public:
-        explicit Rat(const std::string& name) : Monster(name, 4) {}
+        explicit Rat(const std::string& name) : Monster(name, 4, "rat") {}
 
         std::string describe() const override {
             return name + " with red eyes and sharp teeth";
@@ -43,8 +48,11 @@ class Rat : public Monster {
 };
 
 class Goblin : public Monster {
+    private:
+        std::string identifier = "goblin";
+
     public:
-        explicit Goblin(const std::string& name) : Monster(name, 10) {}
+        explicit Goblin(const std::string& name) : Monster(name, 10, "goblin") {}
 
         std::string describe() const override {
             return name + " brandishing a large club";
@@ -124,6 +132,17 @@ class Room {
             Item found = *it;
             items.erase(it);
             return found;
+        }
+
+        Monster* findMonster(const std::string& monsterId) {
+            auto it = std::find_if(monsters.begin(), monsters.end(),
+                [&monsterId](const std::unique_ptr<Monster>& monster) { return toLower(monster->getId()) == monsterId; });
+
+            if (it == monsters.end()) {
+                return nullptr;
+            }
+
+            return it->get();
         }
 
         const Exit& getExit(Direction direction) const {
@@ -320,12 +339,23 @@ class Game {
                         std::cout << "There is no item here called '" << argument << "'\n\n";
                     }
                 }
+            } else if (command == "attack") {
+                if (argument.empty()) {
+                    std::cout << "Which monster would you like to attack?";
+                } else {
+                    Monster* monster = player->getCurrentRoom()->findMonster(argument);
+                    if (monster != nullptr) {
+                        std::cout << "You attacked " << monster->getId() << "\n\n";
+                    } else {
+                        std::cout << "There is no monster here called " << argument << "\n\n";
+                    }
+                }
             } else if (command == "quit") {
                 std::cout << "Quitting...\n";
                 
                 return false;
             } else {
-                std::cout << "Unrecognised command, choose from 'look', 'take (item name)', 'inventory', 'north', 'south', 'quit'\n\n";
+                std::cout << "Unrecognised command, choose from 'look', 'take (item name)', 'inventory', 'north', 'south', 'attack (monster name)', 'quit'\n\n";
             }
 
             return true;
