@@ -36,6 +36,24 @@ class Monster {
         std::string getId() const {
             return identifier;
         }
+
+        std::string damage(int amount) {
+            health -= amount;
+
+            return "You have hit the " + name + ". " + determineCurrentState();
+        }
+
+        std::string determineCurrentState() const {
+            if (isDead()) {
+                return "It has " + std::to_string(health) + " health left";
+            } else {
+                return "The " + name + " has died";
+            }
+        }
+
+        bool isDead() const {
+            return health < 1;
+        }
 };
 
 class Rat : public Monster {
