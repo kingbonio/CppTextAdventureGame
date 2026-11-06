@@ -21,13 +21,14 @@ std::string toLower(std::string s) {
 class Monster {
     private:
         int health;
+        int attackDamage;
         std::string identifier;
 
     protected:
         std::string name;
 
     public:
-        Monster(const std::string& name, int health, const std::string& identifier) : health(health), identifier(identifier), name(name) {}
+        Monster(const std::string& name, int health, int attackDamage, const std::string& identifier) : health(health), attackDamage(attackDamage), identifier(identifier), name(name) {}
 
         virtual ~Monster() = default;
 
@@ -35,6 +36,10 @@ class Monster {
 
         std::string getId() const {
             return identifier;
+        }
+
+        int getAttackDamage() const {
+            return attackDamage;
         }
 
         std::string damage(int amount) {
@@ -58,7 +63,7 @@ class Monster {
 
 class Rat : public Monster {
     public:
-        explicit Rat(const std::string& name) : Monster(name, 6, "rat") {}
+        explicit Rat(const std::string& name) : Monster(name, 6, 1, "rat") {}
 
         std::string describe() const override {
             return name + " with red eyes and sharp teeth";
@@ -67,7 +72,7 @@ class Rat : public Monster {
 
 class Goblin : public Monster {
     public:
-        explicit Goblin(const std::string& name) : Monster(name, 12, "goblin") {}
+        explicit Goblin(const std::string& name) : Monster(name, 12, 3, "goblin") {}
 
         std::string describe() const override {
             return name + " brandishing a large club";
@@ -229,10 +234,11 @@ class Player {
         std::string name;
         Room* currentRoom;
         std::vector<Item> inventory;
+        int health;
         int baseDamage;
 
     public:
-        Player(const std::string& name, Room& currentRoom, int baseDamage) : name(name), currentRoom(&currentRoom), baseDamage(baseDamage) {}
+        Player(const std::string& name, Room& currentRoom, int health, int baseDamage) : name(name), currentRoom(&currentRoom), health(health), baseDamage(baseDamage) {}
 
         MoveResult move(Direction dir) {
             const Exit& exit = currentRoom->getExit(dir);
@@ -301,6 +307,24 @@ class Player {
             } else {
                 return baseDamage;
             }
+        }
+
+        std::string damage(int amount) {
+            health -= amount;
+
+            return determineCurrentState();
+        }
+
+        std::string determineCurrentState() const {
+            if (!isDead()) {
+                return "You have " + std::to_string(health) + " health left";
+            } else {
+                return "You have died.";
+            }
+        }
+
+        bool isDead() const {
+            return health < 1;
         }
 };
 
@@ -389,7 +413,19 @@ class Game {
 
                         std::cout << "You attacked " << monster->getId() << "\n\n";
                         std::cout << monster->damage(player->getAttackDamage()) + "\n\n";
-                        player->getCurrentRoom()->removeDeadMonsters();
+
+                        if (!monster->isDead()) {
+                            std::cout << "The " + monster->getId() + " has attacked you\n\n";
+                            std::cout << player->damage(monster->getAttackDamage());
+
+                            if (player->isDead()) {
+                                std::cout << "Game Over\n";
+                                std::cout << "Please restart to try again\n";
+                                return false;
+                            }
+                        } else {
+                            player->getCurrentRoom()->removeDeadMonsters();
+                        }
                     } else {
                         std::cout << "There is no monster here called " << argument << "\n\n";
                     }
@@ -406,7 +442,7 @@ class Game {
         }
 
     public:
-        explicit Game(const std::string& playerName, int playerBaseDamage) {
+        explicit Game(const std::string& playerName, int playerHealth, int playerBaseDamage) {
             Room* diningRoom = addRoom("Dining room", "A large dining room with dusty furniture and a weapons rack");
             Room* garderobe = addRoom("Garderobe", "A small room with a wooden toilet");
             Room* oubliette = addRoom("Oubliette", "A dark, damp dungeon");
@@ -429,7 +465,7 @@ class Game {
             oubliette->addMonster(std::make_unique<Goblin>("A fierce goblin"));
 
 
-            player = std::make_unique<Player>(playerName, *diningRoom, playerBaseDamage);
+            player = std::make_unique<Player>(playerName, *diningRoom, playerHealth, playerBaseDamage);
         }
 
         void run() {
@@ -454,7 +490,7 @@ class Game {
 
 int main() {
 
-    Game game{"Stephen", 2};
+    Game game{"Stephen", 14, 2};
 
     game.run();
 
