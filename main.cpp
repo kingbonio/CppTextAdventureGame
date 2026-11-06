@@ -40,14 +40,14 @@ class Monster {
         std::string damage(int amount) {
             health -= amount;
 
-            return "You have hit the " + name + ". " + determineCurrentState();
+            return determineCurrentState();
         }
 
         std::string determineCurrentState() const {
-            if (isDead()) {
+            if (!isDead()) {
                 return "It has " + std::to_string(health) + " health left";
             } else {
-                return "The " + name + " has died";
+                return "The " + identifier + " has died";
             }
         }
 
@@ -161,6 +161,10 @@ class Room {
             }
 
             return it->get();
+        }
+
+        void removeDeadMonsters() {
+            std::erase_if(monsters, [](const std::unique_ptr<Monster>& monster) { return monster->isDead(); });
         }
 
         const Exit& getExit(Direction direction) const {
@@ -359,11 +363,14 @@ class Game {
                 }
             } else if (command == "attack") {
                 if (argument.empty()) {
-                    std::cout << "Which monster would you like to attack?";
+                    std::cout << "Which monster would you like to attack?\n\n";
                 } else {
                     Monster* monster = player->getCurrentRoom()->findMonster(argument);
                     if (monster != nullptr) {
+
                         std::cout << "You attacked " << monster->getId() << "\n\n";
+                        std::cout << monster->damage(2) + "\n\n";
+                        player->getCurrentRoom()->removeDeadMonsters();
                     } else {
                         std::cout << "There is no monster here called " << argument << "\n\n";
                     }
