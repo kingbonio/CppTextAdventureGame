@@ -58,7 +58,7 @@ class Monster {
 
 class Rat : public Monster {
     public:
-        explicit Rat(const std::string& name) : Monster(name, 4, "rat") {}
+        explicit Rat(const std::string& name) : Monster(name, 6, "rat") {}
 
         std::string describe() const override {
             return name + " with red eyes and sharp teeth";
@@ -66,11 +66,8 @@ class Rat : public Monster {
 };
 
 class Goblin : public Monster {
-    private:
-        std::string identifier = "goblin";
-
     public:
-        explicit Goblin(const std::string& name) : Monster(name, 10, "goblin") {}
+        explicit Goblin(const std::string& name) : Monster(name, 12, "goblin") {}
 
         std::string describe() const override {
             return name + " brandishing a large club";
@@ -81,9 +78,10 @@ class Item {
     private:
         std::string name;
         int weight;
+        int hitpoints;
 
     public:
-        Item(const std::string& name, int weight): name(name), weight(weight) {}
+        Item(const std::string& name, int weight, int hitpoints): name(name), weight(weight), hitpoints(hitpoints) {}
 
         std::string getName() const {
             return name;
@@ -91,6 +89,10 @@ class Item {
 
         std::string describe() const {
             return name + " (" + std::to_string(weight) + " kg)";
+        }
+
+        int getAttackDamage() const {
+            return hitpoints;
         }
 };
 
@@ -227,9 +229,10 @@ class Player {
         std::string name;
         Room* currentRoom;
         std::vector<Item> inventory;
+        int baseDamage;
 
     public:
-        Player(const std::string& name, Room& currentRoom) : name(name), currentRoom(&currentRoom) {}
+        Player(const std::string& name, Room& currentRoom, int baseDamage) : name(name), currentRoom(&currentRoom), baseDamage(baseDamage) {}
 
         MoveResult move(Direction dir) {
             const Exit& exit = currentRoom->getExit(dir);
@@ -282,6 +285,22 @@ class Player {
             }
 
             return inventoryList;
+        }
+
+        int getAttackDamage() const {
+            if (inventory.size() == 0) {
+                return baseDamage;
+            }
+
+            auto it = std::max_element(inventory.begin(), inventory.end(), [](Item const& lhs, Item const& rhs) {
+                return lhs.getAttackDamage() < rhs.getAttackDamage();
+            });
+
+            if (it->getAttackDamage() > baseDamage) {
+                return it->getAttackDamage();
+            } else {
+                return baseDamage;
+            }
         }
 };
 
@@ -369,7 +388,7 @@ class Game {
                     if (monster != nullptr) {
 
                         std::cout << "You attacked " << monster->getId() << "\n\n";
-                        std::cout << monster->damage(2) + "\n\n";
+                        std::cout << monster->damage(player->getAttackDamage()) + "\n\n";
                         player->getCurrentRoom()->removeDeadMonsters();
                     } else {
                         std::cout << "There is no monster here called " << argument << "\n\n";
@@ -387,14 +406,14 @@ class Game {
         }
 
     public:
-        explicit Game(const std::string& playerName) {
+        explicit Game(const std::string& playerName, int playerBaseDamage) {
             Room* diningRoom = addRoom("Dining room", "A large dining room with dusty furniture and a weapons rack");
             Room* garderobe = addRoom("Garderobe", "A small room with a wooden toilet");
             Room* oubliette = addRoom("Oubliette", "A dark, damp dungeon");
 
-            Item rustySword{"Rusty Sword", 5};
-            Item shinyDagger{"Shiny Dagger", 2};
-            Item rustyKey{"Rusty key", 1};
+            Item rustySword{"Rusty Sword", 5, 4};
+            Item shinyDagger{"Shiny Dagger", 2, 3};
+            Item rustyKey{"Rusty key", 1, 0};
 
             diningRoom->addItem(rustySword);
             diningRoom->addItem(shinyDagger);
@@ -410,7 +429,7 @@ class Game {
             oubliette->addMonster(std::make_unique<Goblin>("A fierce goblin"));
 
 
-            player = std::make_unique<Player>(playerName, *diningRoom);
+            player = std::make_unique<Player>(playerName, *diningRoom, playerBaseDamage);
         }
 
         void run() {
@@ -435,7 +454,7 @@ class Game {
 
 int main() {
 
-    Game game{"Stephen"};
+    Game game{"Stephen", 2};
 
     game.run();
 
