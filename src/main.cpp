@@ -9,46 +9,7 @@
 #include "utils.h"
 #include "item.h"
 #include "character.h"
-
-class Monster : public Character {
-    private:
-        std::string identifier;
-
-    public:
-        Monster(const std::string& name, int health, int attackDamage, const std::string& identifier) : Character(name, health, attackDamage), identifier(identifier)  {}
-
-        virtual std::string describe() const = 0;
-
-        std::string getId() const {
-            return identifier;
-        }
-
-        std::string determineCurrentState() const override {
-            if (!isDead()) {
-                return "It has " + std::to_string(health) + " health left";
-            } else {
-                return "The " + identifier + " has died";
-            }
-        }
-};
-
-class Rat : public Monster {
-    public:
-        explicit Rat(const std::string& name) : Monster(name, 6, 1, "rat") {}
-
-        std::string describe() const override {
-            return name + " with red eyes and sharp teeth";
-        }
-};
-
-class Goblin : public Monster {
-    public:
-        explicit Goblin(const std::string& name) : Monster(name, 12, 3, "goblin") {}
-
-        std::string describe() const override {
-            return name + " brandishing a large club";
-        }
-};
+#include "monster.h"
 
 class Room;
 struct Exit {
