@@ -18,27 +18,18 @@ std::string toLower(std::string s) {
     return s;
 }
 
-class Monster {
-    private:
-        int health;
-        int attackDamage;
-        std::string identifier;
-
+class Character {
     protected:
         std::string name;
+        int health;
+        int attackDamage;
 
     public:
-        Monster(const std::string& name, int health, int attackDamage, const std::string& identifier) : health(health), attackDamage(attackDamage), identifier(identifier), name(name) {}
+        Character(const std::string& name, int health, int attackDamage) : name(name), health(health), attackDamage(attackDamage) {}
 
-        virtual ~Monster() = default;
+        virtual ~Character() = default;
 
-        virtual std::string describe() const = 0;
-
-        std::string getId() const {
-            return identifier;
-        }
-
-        int getAttackDamage() const {
+        virtual int getAttackDamage() const {
             return attackDamage;
         }
 
@@ -48,16 +39,32 @@ class Monster {
             return determineCurrentState();
         }
 
-        std::string determineCurrentState() const {
+        virtual std::string determineCurrentState() const = 0;
+
+        bool isDead() const {
+            return health < 1;
+        }
+};
+
+class Monster : public Character {
+    private:
+        std::string identifier;
+
+    public:
+        Monster(const std::string& name, int health, int attackDamage, const std::string& identifier) : Character(name, health, attackDamage), identifier(identifier)  {}
+
+        virtual std::string describe() const = 0;
+
+        std::string getId() const {
+            return identifier;
+        }
+
+        std::string determineCurrentState() const override {
             if (!isDead()) {
                 return "It has " + std::to_string(health) + " health left";
             } else {
                 return "The " + identifier + " has died";
             }
-        }
-
-        bool isDead() const {
-            return health < 1;
         }
 };
 
@@ -416,7 +423,7 @@ class Game {
 
                         if (!monster->isDead()) {
                             std::cout << "The " + monster->getId() + " has attacked you\n\n";
-                            std::cout << player->damage(monster->getAttackDamage());
+                            std::cout << player->damage(monster->getAttackDamage()) + "\n\n";
 
                             if (player->isDead()) {
                                 std::cout << "Game Over\n";
