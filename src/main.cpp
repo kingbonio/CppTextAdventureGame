@@ -1,51 +1,14 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include <cctype>
 #include <memory>
 #include <optional>
 #include <algorithm>
 #include <utility>
+#include "types.h"
+#include "utils.h"
 #include "item.h"
-
-enum class Direction { North, South };
-
-enum class MoveResult { Moved, NoExit, Locked, Unlocked };
-
-std::string toLower(std::string s) {
-    for (char& c : s) {
-        c = std::tolower(static_cast<unsigned char>(c));
-    }
-    return s;
-}
-
-class Character {
-    protected:
-        std::string name;
-        int health;
-        int attackDamage;
-
-    public:
-        Character(const std::string& name, int health, int attackDamage) : name(name), health(health), attackDamage(attackDamage) {}
-
-        virtual ~Character() = default;
-
-        virtual int getAttackDamage() const {
-            return attackDamage;
-        }
-
-        std::string damage(int amount) {
-            health -= amount;
-
-            return determineCurrentState();
-        }
-
-        virtual std::string determineCurrentState() const = 0;
-
-        bool isDead() const {
-            return health < 1;
-        }
-};
+#include "character.h"
 
 class Monster : public Character {
     private:
