@@ -6,6 +6,7 @@
 #include <optional>
 #include <algorithm>
 #include <utility>
+#include "item.h"
 
 enum class Direction { North, South };
 
@@ -83,28 +84,6 @@ class Goblin : public Monster {
 
         std::string describe() const override {
             return name + " brandishing a large club";
-        }
-};
-
-class Item {
-    private:
-        std::string name;
-        int weight;
-        int hitpoints;
-
-    public:
-        Item(const std::string& name, int weight, int hitpoints): name(name), weight(weight), hitpoints(hitpoints) {}
-
-        std::string getName() const {
-            return name;
-        }
-
-        std::string describe() const {
-            return name + " (" + std::to_string(weight) + " kg)";
-        }
-
-        int getAttackDamage() const {
-            return hitpoints;
         }
 };
 
