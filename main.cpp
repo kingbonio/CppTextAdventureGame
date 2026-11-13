@@ -236,16 +236,13 @@ class Room {
         }
 };
 
-class Player {
+class Player : public Character {
     private:
-        std::string name;
         Room* currentRoom;
         std::vector<Item> inventory;
-        int health;
-        int baseDamage;
 
     public:
-        Player(const std::string& name, Room& currentRoom, int health, int baseDamage) : name(name), currentRoom(&currentRoom), health(health), baseDamage(baseDamage) {}
+        Player(const std::string& name, Room& currentRoom, int health, int attackDamage) : Character(name, health, attackDamage), currentRoom(&currentRoom) {}
 
         MoveResult move(Direction dir) {
             const Exit& exit = currentRoom->getExit(dir);
@@ -279,8 +276,8 @@ class Player {
         }
 
         bool hasItem(const std::string& item) const {
-            for (const Item& invetoryItem : inventory) {
-                if (toLower(invetoryItem.getName()) == toLower(item)) {
+            for (const Item& inventoryItem : inventory) {
+                if (toLower(inventoryItem.getName()) == toLower(item)) {
                     return true;
                 }
             }
@@ -288,7 +285,7 @@ class Player {
         }
 
         std::string listInventory() const {
-            if (inventory.size() == 0) {
+            if (inventory.empty()) {
                 return "Your inventory is empty";
             }
 
@@ -300,38 +297,24 @@ class Player {
             return inventoryList;
         }
 
-        int getAttackDamage() const {
-            if (inventory.size() == 0) {
-                return baseDamage;
+        int getAttackDamage() const override {
+            if (inventory.empty()) {
+                return attackDamage;
             }
 
             auto it = std::max_element(inventory.begin(), inventory.end(), [](Item const& lhs, Item const& rhs) {
                 return lhs.getAttackDamage() < rhs.getAttackDamage();
             });
 
-            if (it->getAttackDamage() > baseDamage) {
-                return it->getAttackDamage();
-            } else {
-                return baseDamage;
-            }
+            return std::max(it->getAttackDamage(), attackDamage);
         }
 
-        std::string damage(int amount) {
-            health -= amount;
-
-            return determineCurrentState();
-        }
-
-        std::string determineCurrentState() const {
+        std::string determineCurrentState() const override {
             if (!isDead()) {
                 return "You have " + std::to_string(health) + " health left";
             } else {
                 return "You have died.";
             }
-        }
-
-        bool isDead() const {
-            return health < 1;
         }
 };
 
