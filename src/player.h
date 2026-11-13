@@ -2,7 +2,6 @@
 #include "character.h"
 #include "types.h"
 #include "item.h"
-#include "utils.h"
 #include <vector>
 #include <string>
 

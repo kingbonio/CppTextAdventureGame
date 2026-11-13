@@ -1,5 +1,5 @@
-#include <string>
 #include "character.h"
+#include <string>
 
 Character::Character(const std::string& name, int health, int attackDamage) : name(name), health(health), attackDamage(attackDamage) {}
 
