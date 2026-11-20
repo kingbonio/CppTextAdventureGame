@@ -9,6 +9,32 @@
 #include <memory>
 #include <optional>
 
+
+Room* Game::buildWorld() {
+    Room* diningRoom = addRoom("Dining room", "A large dining room with dusty furniture and a weapons rack");
+    Room* garderobe = addRoom("Garderobe", "A small room with a wooden toilet");
+    Room* oubliette = addRoom("Oubliette", "A dark, damp dungeon");
+
+    Item rustySword{"Rusty Sword", 5, 4};
+    Item shinyDagger{"Shiny Dagger", 2, 3};
+    Item rustyKey{"Rusty key", 1, 0};
+
+    diningRoom->addItem(rustySword);
+    diningRoom->addItem(shinyDagger);
+    oubliette->addItem(rustyKey);
+
+    diningRoom->setNorth(garderobe);
+    garderobe->setSouth(diningRoom);
+    garderobe->setNorth(oubliette);
+    oubliette->setSouth(garderobe, true, "Rusty key");
+
+    garderobe->addMonster(std::make_unique<Rat>("A large rat"));
+    garderobe->addMonster(std::make_unique<Rat>("A large rat"));
+    oubliette->addMonster(std::make_unique<Goblin>("A fierce goblin"));
+
+    return diningRoom;
+}
+
 Room* Game::addRoom(const std::string& name, const std::string& description) {
     rooms.push_back(std::make_unique<Room>(name, description));
 
@@ -30,24 +56,9 @@ bool Game::handleCommand(const std::string& line) {
     } else if (command == "look") {
         std::cout << player->look() << "\n\n";
     } else if (command == "inventory") {
-        std::string inventory = player->listInventory();
-        if (inventory.empty()) {
-            std::cout << "There are no items in your inventory\n\n";
-        } else {
-            std::cout << player->listInventory() << "\n\n";
-        }
+        std::cout << player->listInventory() << "\n\n";
     } else if (command == "take") {
-        if (argument.empty()) {
-            std::cout << "Please provide an item name to take\n\n";
-        } else {
-            std::optional<Item> itemOpt = player->getCurrentRoom()->takeItem(argument);
-            if (itemOpt.has_value()) {
-                player->addItem(*itemOpt);
-                std::cout << "You have picked up the " << itemOpt->getName() << "\n\n";
-            } else {
-                std::cout << "There is no item here called '" << argument << "'\n\n";
-            }
-        }
+        handleTake(argument);
     } else if (command == "attack") {
         return handleAttack(argument);
     } else if (command == "quit") {
@@ -81,6 +92,22 @@ void Game::handleMovement(Direction direction) {
     }
 }
 
+void Game::handleTake(const std::string& itemToTake) {
+    if (itemToTake.empty()) {
+        std::cout << "Please provide an item name to take\n\n";
+        return;
+    }
+
+    std::optional<Item> itemOpt = player->getCurrentRoom()->takeItem(itemToTake);
+    if (!itemOpt.has_value()) {
+        std::cout << "There is no item here called '" << itemToTake << "'\n\n";
+        return;
+    }
+
+    player->addItem(*itemOpt);
+    std::cout << "You have picked up the " << itemOpt->getName() << "\n\n";
+}
+
 bool Game::handleAttack(const std::string& target) {
     if (target.empty()) {
         std::cout << "Which monster would you like to attack?\n\n";
@@ -94,15 +121,15 @@ bool Game::handleAttack(const std::string& target) {
     }
         
     std::cout << "You attacked " << monster->getId() << "\n\n";
-    std::cout << monster->damage(player->getAttackDamage()) + "\n\n";
+    std::cout << monster->damage(player->getAttackDamage()) << "\n\n";
     
     if (monster->isDead()) {
         player->getCurrentRoom()->removeDeadMonsters();
         return true;
     }
 
-    std::cout << "The " + monster->getId() + " has attacked you\n\n";
-    std::cout << player->damage(monster->getAttackDamage()) + "\n\n";
+    std::cout << "The " << monster->getId() << " has attacked you\n\n";
+    std::cout << player->damage(monster->getAttackDamage()) << "\n\n";
         
     if (player->isDead()) {
         std::cout << "Game Over\n";
@@ -113,29 +140,9 @@ bool Game::handleAttack(const std::string& target) {
 }
 
 Game::Game(const std::string& playerName, int playerHealth, int playerBaseDamage) {
-    Room* diningRoom = addRoom("Dining room", "A large dining room with dusty furniture and a weapons rack");
-    Room* garderobe = addRoom("Garderobe", "A small room with a wooden toilet");
-    Room* oubliette = addRoom("Oubliette", "A dark, damp dungeon");
+    Room* startingRoom = buildWorld();
 
-    Item rustySword{"Rusty Sword", 5, 4};
-    Item shinyDagger{"Shiny Dagger", 2, 3};
-    Item rustyKey{"Rusty key", 1, 0};
-
-    diningRoom->addItem(rustySword);
-    diningRoom->addItem(shinyDagger);
-    oubliette->addItem(rustyKey);
-
-    diningRoom->setNorth(garderobe, false);
-    garderobe->setSouth(diningRoom, false);
-    garderobe->setNorth(oubliette, false);
-    oubliette->setSouth(garderobe, true, "Rusty key");
-
-    garderobe->addMonster(std::make_unique<Rat>("A large rat"));
-    garderobe->addMonster(std::make_unique<Rat>("A large rat"));
-    oubliette->addMonster(std::make_unique<Goblin>("A fierce goblin"));
-
-
-    player = std::make_unique<Player>(playerName, *diningRoom, playerHealth, playerBaseDamage);
+    player = std::make_unique<Player>(playerName, *startingRoom, playerHealth, playerBaseDamage);
 }
 
 void Game::run() {

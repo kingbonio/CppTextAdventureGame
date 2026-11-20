@@ -10,6 +10,8 @@ class Game {
     private:
         std::vector<std::unique_ptr<Room>> rooms;
         std::unique_ptr<Player> player;
+
+        Room* buildWorld();
         
         Room* addRoom(const std::string& name, const std::string& description);
 
@@ -18,6 +20,8 @@ class Game {
         bool handleAttack(const std::string& target);
 
         void handleMovement(Direction direction);
+
+        void handleTake(const std::string& itemToTake);
     public:
         explicit Game(const std::string& playerName, int playerHealth, int playerBaseDamage);
 
