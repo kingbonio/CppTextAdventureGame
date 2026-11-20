@@ -1,5 +1,6 @@
 #pragma once
 #include "room.h"
+#include "types.h"
 #include "player.h"
 #include <string>
 #include <vector>
@@ -14,6 +15,9 @@ class Game {
 
         bool handleCommand(const std::string& line);
 
+        bool handleAttack(const std::string& target);
+
+        void handleMovement(Direction direction);
     public:
         explicit Game(const std::string& playerName, int playerHealth, int playerBaseDamage);
 

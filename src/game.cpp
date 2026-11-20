@@ -24,41 +24,9 @@ bool Game::handleCommand(const std::string& line) {
         argument = line.substr(lineBreak + 1);
     }
     if (command == "north") {
-        MoveResult result = player->move(Direction::North);
-        switch (result) {
-            case MoveResult::Unlocked:
-                std::cout << "You have unlocked the door and moved north" << "\n\n";
-                std::cout << player->look() << "\n\n";
-                break;
-            case MoveResult::Locked:
-                std::cout << "The exit to the north is locked" << "\n\n";
-                break;
-            case MoveResult::NoExit:
-                std::cout << "There are no exits to the north here" << "\n\n";
-                break;
-            case MoveResult::Moved:
-                std::cout << "You have moved north" << "\n\n";
-                std::cout << player->look() << "\n\n";
-                break;
-        }
+        handleMovement(Direction::North);
     } else if (command == "south") {
-        MoveResult result = player->move(Direction::South);
-        switch (result) {
-            case MoveResult::Unlocked:
-                std::cout << "You have unlocked the door and moved south" << "\n\n";
-                std::cout << player->look() << "\n\n";
-                break;
-            case MoveResult::Locked:
-                std::cout << "The exit to the south is locked" << "\n\n";
-                break;
-            case MoveResult::NoExit:
-                std::cout << "There are no exits to the south here" << "\n\n";
-                break;
-            case MoveResult::Moved:
-                std::cout << "You have moved south" << "\n\n";
-                std::cout << player->look() << "\n\n";
-                break;
-        }
+        handleMovement(Direction::South);
     } else if (command == "look") {
         std::cout << player->look() << "\n\n";
     } else if (command == "inventory") {
@@ -81,31 +49,7 @@ bool Game::handleCommand(const std::string& line) {
             }
         }
     } else if (command == "attack") {
-        if (argument.empty()) {
-            std::cout << "Which monster would you like to attack?\n\n";
-        } else {
-            Monster* monster = player->getCurrentRoom()->findMonster(argument);
-            if (monster != nullptr) {
-
-                std::cout << "You attacked " << monster->getId() << "\n\n";
-                std::cout << monster->damage(player->getAttackDamage()) + "\n\n";
-
-                if (!monster->isDead()) {
-                    std::cout << "The " + monster->getId() + " has attacked you\n\n";
-                    std::cout << player->damage(monster->getAttackDamage()) + "\n\n";
-
-                    if (player->isDead()) {
-                        std::cout << "Game Over\n";
-                        std::cout << "Please restart to try again\n";
-                        return false;
-                    }
-                } else {
-                    player->getCurrentRoom()->removeDeadMonsters();
-                }
-            } else {
-                std::cout << "There is no monster here called " << argument << "\n\n";
-            }
-        }
+        return handleAttack(argument);
     } else if (command == "quit") {
         std::cout << "Quitting...\n";
         
@@ -114,6 +58,57 @@ bool Game::handleCommand(const std::string& line) {
         std::cout << "Unrecognised command, choose from 'look', 'take (item name)', 'inventory', 'north', 'south', 'attack (monster name)', 'quit'\n\n";
     }
 
+    return true;
+}
+
+void Game::handleMovement(Direction direction) {
+    MoveResult result = player->move(direction);
+    switch (result) {
+        case MoveResult::Unlocked:
+            std::cout << "You have unlocked the door and moved " << directionToString(direction) << "\n\n";
+            std::cout << player->look() << "\n\n";
+            break;
+        case MoveResult::Locked:
+            std::cout << "The exit to the " << directionToString(direction) << " is locked" << "\n\n";
+            break;
+        case MoveResult::NoExit:
+            std::cout << "There are no exits to the " << directionToString(direction) << " here" << "\n\n";
+            break;
+        case MoveResult::Moved:
+            std::cout << "You have moved " << directionToString(direction) << "\n\n";
+            std::cout << player->look() << "\n\n";
+            break;
+    }
+}
+
+bool Game::handleAttack(const std::string& target) {
+    if (target.empty()) {
+        std::cout << "Which monster would you like to attack?\n\n";
+        return true;
+    }
+
+    Monster* monster = player->getCurrentRoom()->findMonster(target);
+    if (monster == nullptr) {
+        std::cout << "There is no monster here called " << target << "\n\n";
+        return true;
+    }
+        
+    std::cout << "You attacked " << monster->getId() << "\n\n";
+    std::cout << monster->damage(player->getAttackDamage()) + "\n\n";
+    
+    if (monster->isDead()) {
+        player->getCurrentRoom()->removeDeadMonsters();
+        return true;
+    }
+
+    std::cout << "The " + monster->getId() + " has attacked you\n\n";
+    std::cout << player->damage(monster->getAttackDamage()) + "\n\n";
+        
+    if (player->isDead()) {
+        std::cout << "Game Over\n";
+        std::cout << "Please restart to try again\n";
+        return false;
+    }
     return true;
 }
 
