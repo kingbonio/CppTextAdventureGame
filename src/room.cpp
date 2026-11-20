@@ -34,8 +34,10 @@ void Room::unlockDoor(Direction direction) {
 }
 
 std::optional<Item> Room::takeItem(const std::string& itemName) {
+    const std::string formattedItemName = toLower(itemName);
+
     auto it = std::find_if(items.begin(), items.end(),
-        [&itemName](const Item& item) { return toLower(item.getName()) == toLower(itemName); });
+        [&formattedItemName](const Item& item) { return toLower(item.getName()) == formattedItemName; });
 
     if (it == items.end()) {
         return std::nullopt;
@@ -47,8 +49,10 @@ std::optional<Item> Room::takeItem(const std::string& itemName) {
 }
 
 Monster* Room::findMonster(const std::string& monsterId) {
+    const std::string formattedMonsterId = toLower(monsterId);
+
     auto it = std::find_if(monsters.begin(), monsters.end(),
-        [&monsterId](const std::unique_ptr<Monster>& monster) { return toLower(monster->getId()) == toLower(monsterId); });
+        [&formattedMonsterId](const std::unique_ptr<Monster>& monster) { return toLower(monster->getId()) == formattedMonsterId; });
 
     if (it == monsters.end()) {
         return nullptr;
